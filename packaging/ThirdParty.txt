@@ -1,0 +1,20 @@
+PlayBPM - componentes de terceros
+
+LibVLC 3.0.24 y LibVLCSharp 3.10.2, VideoLAN y colaboradores.
+LGPL-2.1-or-later. Ver LGPL-2.1.txt. Las bibliotecas se cargan por separado
+y se pueden reemplazar por versiones compatibles. Fuentes:
+https://download.videolan.org/pub/videolan/vlc/3.0.24/
+https://code.videolan.org/videolan/LibVLCSharp/-/tree/3.10.2
+https://code.videolan.org/videolan/libvlc-nuget
+
+NAudio.Core 2.2.1, Mark Heath y colaboradores. MIT. Ver NAudio-LICENSE.txt.
+https://github.com/naudio/NAudio/tree/v2.2.1
+
+.NET y Windows Desktop Runtime 9.0.23, Microsoft y colaboradores.
+Ver LICENSE y avisos de terceros de los paquetes respectivos.
+https://github.com/dotnet/runtime
+https://github.com/dotnet/wpf
+
+FFmpeg y FFprobe se descargan de forma independiente en la instalacion.
+FFmpeg 9.1 Essentials, compilacion de Gyan. Ver ffmpeg/LICENSE y ffmpeg/README.txt.
+https://github.com/GyanD/codexffmpeg/releases/tag/9.1
