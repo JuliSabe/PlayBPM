@@ -8,15 +8,38 @@ namespace PlayBPM;
 public partial class MainWindow
 {
     string theme="Orange";
+    void OpenOptions(object s,RoutedEventArgs e)=>Preferences.IsOpen=true;
+    void CloseOptions(object s,RoutedEventArgs e)=>Preferences.IsOpen=false;
+    void SwitchSettings(object sender,RoutedEventArgs e)
+    {
+        bool rb=sender==RbTab;
+        Appearance.Visibility=rb?Visibility.Collapsed:Visibility.Visible;
+        Integration.Visibility=rb?Visibility.Visible:Visibility.Collapsed;
+        UpdateTabs();
+    }
+    void UpdateTabs(){
+        foreach(var tab in new[]{LookTab,RbTab}){
+            bool selected=(tab==RbTab)==(Integration.Visibility==Visibility.Visible);
+            tab.SetResourceReference(BackgroundProperty,selected?"Selected":"Metal");
+            tab.SetResourceReference(ForegroundProperty,selected?"Mint":"Muted");
+        }
+    }
     void ThemeClick(object sender,RoutedEventArgs e)
     {
         theme=((Button)sender).Name;
         ApplyTheme();
+        Save();
     }
     void ApplyTheme()
     {
         string[] keys=["Shell","Panel","Screen","Metal","Line","Selected","Ink","Muted","Mint","Gold"];
         string[] colors=theme switch{
+            "Ice"=>["101B28","091421","050D15","16283A","223F57","185270","DFF6FF","99BBD4","5CDAFF","9EAFFF"],
+            "Plum"=>["1B1527","120C1C","0C0813","2B203C","44305F","563382","F4E8FF","C0A7DA","C395FF","FFA6CE"],
+            "Ruby"=>["201215","140B0E","0E0507","32181D","50212B","6F2031","FFE8EA","DBA3AA","FF536E","FFAF71"],
+            "Amber"=>["1B180F","131006","0B0903","292413","473819","594519","FFF4CD","CABC8C","FFCA38","FFE59A"],
+            "Mono"=>["191A1C","111214","08090B","24262A","34363A","454950","F0F1F4","B0B5BF","FFFFFF","C1C8D5"],
+            "Synth"=>["19112C","100A20","080517","281A42","3D2960","5C2872","F9EBFF","C6ACED","FF61D8","42F5FF"],
             "Matrix"=>["09150F","061009","020805","10231A","193827","14502C","CDFFDA","8FBEA0","39FF70","AEFF64"],
             "Orange"=>["181514","100E0D","090807","26201C","422F21","5A3015","FFEFDB","C2AE9F","FF882D","FFD071"],
             _=>["21272F","10151A","080E11","29313A","39434F","24504B","EBF1F4","A6B5BF","58FDC0","FFCB68"]
@@ -26,11 +49,14 @@ public partial class MainWindow
             double factor=night?(i<6?.59:.76):1;
             Resources[keys[i]]=new SolidColorBrush(Color.FromRgb((byte)(c.R*factor),(byte)(c.G*factor),(byte)(c.B*factor)));
         }
-        foreach(var b in new[]{Classic,Orange,Matrix}){
+        foreach(Button b in Themes.Children){
+            b.Margin=new Thickness(2);
             b.SetResourceReference(BackgroundProperty,b.Name==theme?"Mint":"Metal");
             b.SetResourceReference(ForegroundProperty,b.Name==theme?"Screen":"Muted");
         }
         Night.SetResourceReference(ForegroundProperty,night?"Mint":"Ink");
+        Night.Content=night?"[x] Modo nocturno":"[ ] Modo nocturno";
+        UpdateTabs();
     }
 
     readonly HashSet<string> roots=new(StringComparer.OrdinalIgnoreCase);
@@ -44,17 +70,6 @@ public partial class MainWindow
         includeChildren&&Under(t.DirectoryName,selectedDir))&&
         t.Name.Contains(Search.Text.Trim(),StringComparison.CurrentCultureIgnoreCase);
 
-    // Older playlists only stored individual file paths.
-    void InferRoots()
-    {
-        foreach(var drive in tracks.Select(t=>t.DirectoryName).Distinct(StringComparer.OrdinalIgnoreCase)
-                  .GroupBy(d=>Path.GetPathRoot(d),StringComparer.OrdinalIgnoreCase)){
-            var ancestor=drive.First();
-            foreach(var dir in drive)
-                while(!Under(dir,ancestor)&&Path.GetDirectoryName(ancestor) is string parent)ancestor=parent;
-            roots.Add(ancestor);
-        }
-    }
     static TreeViewItem Node(string? path,int count)
     {
         var header=new DockPanel();
@@ -69,6 +84,7 @@ public partial class MainWindow
         var name=path==null?"Todas las pistas":Path.GetFileName(path);
         header.Children.Add(new TextBlock{Text=name.Length==0?path:name,TextTrimming=TextTrimming.CharacterEllipsis});
         var item=new TreeViewItem{Header=header,Tag=path,ToolTip=path??name};
+        item.MouseRightButtonDown+=(_,e)=>{item.IsSelected=true;item.Focus();e.Handled=true;};
         System.Windows.Automation.AutomationProperties.SetName(item,name.Length==0?path:name);
         return item;
     }
@@ -79,10 +95,11 @@ public partial class MainWindow
         var all=Node(null,tracks.Count);
         Folders.Items.Add(all);
         var counts=new Dictionary<string,int>(StringComparer.OrdinalIgnoreCase);
+        foreach(var dir in folders.Concat(roots))counts[dir]=0;
         foreach(var group in tracks.GroupBy(t=>t.DirectoryName,StringComparer.OrdinalIgnoreCase)){
             var dir=group.Key;
-            if(!roots.Any(root=>Under(dir,root)))roots.Add(dir);
             int n=group.Count();
+            if(!roots.Any(root=>Under(dir,root))){counts[dir]=n;continue;}
             while(true){
                 counts[dir]=counts.GetValueOrDefault(dir)+n;
                 if(roots.Contains(dir)&&!roots.Any(root=>!root.Equals(dir,StringComparison.OrdinalIgnoreCase)&&Under(dir,root)))break;
@@ -91,8 +108,12 @@ public partial class MainWindow
             }
         }
         var nodes=new Dictionary<string,TreeViewItem>(StringComparer.OrdinalIgnoreCase);
-        foreach(var path in counts.Keys)
-            nodes[path]=Node(path,counts[path]);
+        foreach(var path in counts.Keys){
+            var node=nodes[path]=Node(path,counts[path]);
+            if(offline.Contains(path))node.Opacity=.5;
+            node.AllowDrop=true;
+            node.Drop+=FolderDrop;
+        }
         foreach(var (path,node) in nodes.OrderBy(k=>k.Key,StringComparer.CurrentCultureIgnoreCase)){
             if(Path.GetDirectoryName(path) is string parent&&nodes.TryGetValue(parent,out var parentNode))
                 parentNode.Items.Add(node);
@@ -110,12 +131,14 @@ public partial class MainWindow
         if(!building&&e.NewValue is TreeViewItem node){
             node.IsExpanded=true;
             DisplayFolder(node.Tag as string);
+            Save();
         }
     }
     void IncludeChildren(object s,RoutedEventArgs e)
     {
         includeChildren=!includeChildren;
         DisplayFolder(selectedDir);
+        Save();
     }
     void DisplayFolder(string? dir)
     {

@@ -15,6 +15,12 @@ Ver LICENSE y avisos de terceros de los paquetes respectivos.
 https://github.com/dotnet/runtime
 https://github.com/dotnet/wpf
 
+Microsoft.Data.Sqlite 9.0.23, Microsoft y colaboradores (MIT).
+https://github.com/dotnet/efcore
+SQLitePCLRaw 2.1.13, SourceGear y colaboradores (Apache-2.0).
+https://github.com/ericsink/SQLitePCL.raw
+SQLite (dominio publico): https://sqlite.org/copyright.html
+
 FFmpeg y FFprobe se descargan de forma independiente en la instalacion.
 FFmpeg 9.1 Essentials, compilacion de Gyan. Ver ffmpeg/LICENSE y ffmpeg/README.txt.
 https://github.com/GyanD/codexffmpeg/releases/tag/9.1

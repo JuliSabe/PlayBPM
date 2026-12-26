@@ -2,7 +2,7 @@
 
 Reproductor de música para Windows pensado para recorrer carpetas de DJ, escuchar pistas y estimar sus BPM y tonalidad. Funciona con archivos locales, sin importar una biblioteca por álbumes.
 
-![PlayBPM con el tema Naranja y una pista de prueba](playbpm.png)
+![PlayBPM con el tema Glaciar y una pista de prueba](playbpm.png)
 
 ## Instalación
 
@@ -19,7 +19,15 @@ El instalador no tiene firma digital. Windows puede mostrar una advertencia de e
 - Hacé doble clic en un tema para reproducirlo. La forma de onda permite saltar a otra posición.
 - Muestra portada cuando está disponible, formato, tasa de bits, frecuencia de muestreo y duración.
 - El análisis de la pista actual se hace en segundo plano. **Analizar lista** procesa las pistas visibles. Se puede cancelar.
-- Elegí **Clásico**, **Naranja** o **Matrix** y combiná cada tema con el modo nocturno.
+- En **Ajustes** podés elegir Clásico, Naranja, Matrix, Glaciar, Violeta, Rubí, Ámbar, Grafito o Neón y combinar el tema con el modo nocturno.
+- Seleccioná una o varias pistas con Ctrl o Shift. El clic derecho permite mover, copiar, renombrar, volver a analizar, mostrar en el Explorador, quitar de PlayBPM o enviar a la papelera. También podés arrastrar a una carpeta del árbol (Ctrl para copiar).
+- El clic derecho en una carpeta permite crear una subcarpeta o quitar esa rama de PlayBPM. El botón de actualización vuelve a buscar archivos nuevos. Las carpetas sin conexión se conservan.
+
+### Rekordbox (opcional)
+
+En **Ajustes → Rekordbox**, activá **Usar datos de Rekordbox**. Podés elegir el XML de una colección exportada para consultar BPM y tonalidad por ruta. Volvé a exportar el XML y pulsá F5 si los valores cambian. **Desvincular** deja de usar el XML sin borrarlo. PlayBPM también consulta los BPM de archivos `ANLZ*.DAT` locales en `%APPDATA%\Pioneer\rekordbox\share\PIONEER\USBANLZ`. Para esos archivos usa el tempo más frecuente de la cuadrícula.
+
+Algunos análisis solo conservan el nombre del archivo. La opción **Buscar BPM por nombre de archivo** requiere un nombre único en ambos lados y puede confundir versiones. Está desactivada por defecto. Los datos importados son de solo lectura y tienen prioridad en pantalla. Si desactivás la integración, volvés a ver el análisis local. Al mover o renombrar pistas, es posible que tengas que reubicarlas en Rekordbox.
 
 | Tecla | Acción |
 | --- | --- |
@@ -29,12 +37,14 @@ El instalador no tiene firma digital. Windows puede mostrar una advertencia de e
 | Ctrl + F | Buscar por nombre |
 | Enter | Reproducir la selección de la lista |
 | Esc | Limpiar la búsqueda |
+| F5 | Actualizar carpetas y referencias |
+| F2 / Supr | Renombrar / enviar a la papelera con confirmación |
 
 ### Análisis y privacidad
 
 PlayBPM analiza hasta 55 segundos de audio para estimar el tempo (70–190 BPM) y la tonalidad con código Camelot. El resultado puede variar con cambios de tempo, modulaciones o ritmos ambiguos. Para la forma de onda procesa la pista completa si dura hasta dos horas.
 
-El análisis se realiza localmente. `%LOCALAPPDATA%\PlayBPM` contiene la configuración, las rutas de la lista y la caché JSON. **Limpiar** vacía la lista sin borrar el audio. Mover o modificar una pista genera una nueva entrada de caché.
+El análisis se realiza localmente. `%LOCALAPPDATA%\PlayBPM` contiene `settings.json` y `library.db` (SQLite), con las carpetas, exclusiones, movimientos y análisis. La aplicación importa la caché JSON anterior al encontrar cada pista. **Limpiar** quita las carpetas y pistas de la biblioteca sin borrar audio ni análisis. Los movimientos desde PlayBPM conservan el análisis local.
 
 Para desinstalar, cerrá la aplicación, eliminá `%LOCALAPPDATA%\Programs\PlayBPM` y los accesos directos de Inicio y del escritorio. Si también querés quitar las preferencias y los análisis, eliminá `%LOCALAPPDATA%\PlayBPM`.
 
