@@ -79,10 +79,10 @@ sealed class Library(string directory)
         cmd.CommandText="SELECT result FROM analysis WHERE id=$id";
         if(cmd.Parameters.Count==0)cmd.Parameters.Add("$id",SqliteType.Text);
         cmd.Parameters[0].Value=Path.GetFileNameWithoutExtension(file);
-        if(cmd.ExecuteScalar() is string value)return JsonSerializer.Deserialize<Result>(value);
+        if(cmd.ExecuteScalar() is string value)return Scan.ReadCached(value);
         if(!File.Exists(file))return null;
         Result? r;
-        try{r=JsonSerializer.Deserialize<Result>(File.ReadAllText(file));}catch(JsonException){return null;}
+        try{r=Scan.ReadCached(File.ReadAllText(file));}catch(JsonException){return null;}
         if(r!=null)Put(file,r);
         return r;
     }

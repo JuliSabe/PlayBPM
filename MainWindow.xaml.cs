@@ -27,11 +27,20 @@ class Track(string path,int index):INotifyPropertyChanged
     public Reference? Rb;
     public string Bpm=>Rb?.Bpm??Analysis?.Tempo??"—";
     public string Key=>Rb?.Key??Analysis?.Key??"—";
-    public string Details=>PathName+(Rb==null?"":"\n"+Rb.Description);
+    public string Details=>PathName+(Rb==null?"":"\n"+Rb.Description)+(Analysis?.Report is {} r?"\n"+r.Summary+"\n"+r.Detail:"");
+    public string Band=>Analysis?.Report switch {
+        {Warning:true}=>"Revisar",
+        {Cutoff:not null}=>"Corte",
+        {Label:"Banda amplia"}=>"Amplia",
+        {Label:"Banda limitada"}=>"Limitada",
+        {Label:"Banda variable"}=>"Variable",
+        {Label:"Sin corte claro"}=>"Sin corte",
+        null=>"—",_=>"Incierta"
+    };
+    public bool Suspect=>Analysis?.Report?.Warning==true;
     public string Length=>Duration>0?MainWindow.Time(Duration):"—";
     public double Duration;
     public Result? Analysis;
-    public byte[]? Preview;
     public event PropertyChangedEventHandler? PropertyChanged;
     public void Refresh()=>PropertyChanged?.Invoke(this,new(null));
 }
@@ -129,13 +138,14 @@ public partial class MainWindow:Window
             foreach(var t in queue){
                 ct.ThrowIfCancellationRequested();
                 Batch.Content=$"Cancelar {++n}/{queue.Length}";
-                if(t==current||t.Analysis!=null||t.Rb is {Bpm:not null,Key:not null})continue;
+                if(t==current||t.Analysis?.Report!=null)continue;
                 try{
                     var cache=CachePath(t.PathName);
                     Result? r=library.Get(cache);
-                    if(r==null){
+                    if(r?.Report==null){
                         var info=await Scan.Probe(t.PathName,ct);
-                        r=(await Scan.Analyze(t.PathName,info.Seconds,ct)) with {Seconds=info.Seconds};
+                        r??=await Scan.Analyze(t.PathName,info.Seconds,ct);
+                        r=r with {Seconds=info.Seconds,Report=await Scan.CheckQuality(t.PathName,info,ct)};
                         ct.ThrowIfCancellationRequested();
                         if(t!=current)library.Put(cache,r);
                     }
@@ -164,6 +174,8 @@ public partial class MainWindow:Window
     }
     async Task Inspect(Track t,CancellationToken ct,bool force=false)
     {
+        Bandwidth.Text="Analizando espectro…";Bandwidth.ToolTip=null;
+        Bandwidth.SetResourceReference(ForegroundProperty,"Muted");
         try{
             var cache=CachePath(t.PathName);
             var info=await Scan.Probe(t.PathName,ct);
@@ -171,26 +183,32 @@ public partial class MainWindow:Window
             t.Duration=info.Seconds;t.Refresh();Quality.Text=info.Quality;
             _=ShowArt(t,info.Cover,ct);
             Result? result=force?null:library.Get(cache);
-            if(result==null&&!force&&t.Rb is {Bpm:not null,Key:not null}){
-                t.Analysis=null;t.Refresh();ShowValues(t);
-                var preview=await Scan.Wave(t.PathName,t.Duration,ct);
-                ct.ThrowIfCancellationRequested();t.Preview=preview;
-                ResizeWave(null,null);return;
-            }
+            if(!force&&t.Rb is {Bpm:not null,Key:not null})ShowValues(t);
             result??=await Scan.Analyze(t.PathName,t.Duration,ct);
             ct.ThrowIfCancellationRequested();
             t.Analysis=result with {Seconds=t.Duration};t.Refresh();
             ShowValues(t);
-            library.Put(cache,t.Analysis);
-            if(result.Peaks.Length==0&&t.Duration<=7200){
+            ResizeWave(null,null);
+            if(result.Report==null)library.Put(cache,t.Analysis);
+            bool needWave=result.Peaks.Length==0&&t.Duration<=7200;
+            var report=result.Report??await Scan.CheckQuality(t.PathName,info,ct);
+            ct.ThrowIfCancellationRequested();
+            t.Analysis=t.Analysis with {Report=report};
+            t.Refresh();
+            Bandwidth.Text=report?.Summary??"Espectro no disponible";
+            Bandwidth.ToolTip=report?.Detail;
+            Bandwidth.SetResourceReference(ForegroundProperty,report?.Warning==true?"Gold":report?.Label=="Banda amplia"?"Mint":"Muted");
+            if(needWave){
                 var peaks=await Scan.Wave(t.PathName,t.Duration,ct);
                 ct.ThrowIfCancellationRequested();
                 t.Analysis=t.Analysis with {Peaks=peaks};
             }
             ResizeWave(null,null);
-            if(result.Peaks.Length==0)library.Put(cache,t.Analysis);
-        }catch(OperationCanceledException){}
-        catch{if(!ct.IsCancellationRequested){Tempo.Text=Tone.Text="—";Status.Text="Análisis no disponible. Comprobá el archivo y FFmpeg.";}}
+            if(result.Report==null||needWave)library.Put(cache,t.Analysis);
+        }catch(OperationCanceledException){
+            if(current==t&&!scan.IsCancellationRequested&&force)Bandwidth.Text="Análisis cancelado";
+        }
+        catch{if(!ct.IsCancellationRequested){Bandwidth.Text="Espectro no disponible";Status.Text="Análisis incompleto. Comprobá el archivo y FFmpeg.";}}
     }
     async Task ShowArt(Track t,bool embedded,CancellationToken ct)
     {
@@ -255,7 +273,7 @@ public partial class MainWindow:Window
     }
     void ResizeWave(object? s,SizeChangedEventArgs? e)
     {
-        var peaks=current?.Analysis?.Peaks??current?.Preview;
+        var peaks=current?.Analysis?.Peaks;
         double mid=Seek.ActualHeight/2;
         var g=new StreamGeometry();
         using(var ctx=g.Open()){
@@ -265,6 +283,15 @@ public partial class MainWindow:Window
             }
         }
         g.Freeze();Wave.Data=Played.Data=g;
+    }
+    int wheelDelta;
+    void VolumeWheel(object sender,MouseWheelEventArgs e)
+    {
+        wheelDelta+=e.Delta;
+        int steps=wheelDelta/Mouse.MouseWheelDeltaForOneLine;
+        wheelDelta%=Mouse.MouseWheelDeltaForOneLine;
+        if(steps!=0)Volume.Value=Math.Clamp(Math.Round(Volume.Value)+steps*2,Volume.Minimum,Volume.Maximum);
+        e.Handled=true;
     }
     void VolumeChange(object? s,RoutedPropertyChangedEventArgs<double>? e)
     {
@@ -301,6 +328,7 @@ public partial class MainWindow:Window
         if(current!=null){current.Active=false;current.Refresh();}
         current=null;
         TitleLine.Text="Arrastrá música o abrí una carpeta";TitleLine.ToolTip=null;Quality.Text=Format.Text="";
+        Bandwidth.Text="";Bandwidth.ToolTip=null;
         Tempo.Text=Tone.Text="—";Cover.Source=null;Status.Text="LISTO";ResizeWave(null,null);UpdateClock();
     }
     void Clear(object s,RoutedEventArgs e)

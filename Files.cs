@@ -50,7 +50,10 @@ public partial class MainWindow
                 ct.ThrowIfCancellationRequested();
                 if(t==current)continue;
                 t.Duration=info.Seconds;
-                t.Analysis=result with {Seconds=info.Seconds,Peaks=t.Analysis?.Peaks??[]};
+                var report=await Scan.CheckQuality(t.PathName,info,ct);
+                ct.ThrowIfCancellationRequested();
+                if(t==current)continue;
+                t.Analysis=result with {Seconds=info.Seconds,Peaks=t.Analysis?.Peaks??[],Report=report};
                 library.Put(file,t.Analysis);
                 t.Refresh();
             }

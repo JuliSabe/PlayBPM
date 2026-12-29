@@ -17,11 +17,23 @@ El instalador no tiene firma digital. Windows puede mostrar una advertencia de e
 - Reproduce MP3, WAV, FLAC, AIFF, OGG, AAC, M4A y otros formatos compatibles con LibVLC.
 - Seleccioná una carpeta en el panel izquierdo. **Subcarpetas** incluye las pistas de los niveles inferiores. **Todas las pistas** vuelve a la vista general.
 - Hacé doble clic en un tema para reproducirlo. La forma de onda permite saltar a otra posición.
+- Girá la rueda sobre la barra de volumen para subir o bajar dos puntos por paso.
 - Muestra portada cuando está disponible, formato, tasa de bits, frecuencia de muestreo y duración.
 - El análisis de la pista actual se hace en segundo plano. **Analizar lista** procesa las pistas visibles. Se puede cancelar.
 - En **Ajustes** podés elegir Clásico, Naranja, Matrix, Glaciar, Violeta, Rubí, Ámbar, Grafito o Neón y combinar el tema con el modo nocturno.
 - Seleccioná una o varias pistas con Ctrl o Shift. El clic derecho permite mover, copiar, renombrar, volver a analizar, mostrar en el Explorador, quitar de PlayBPM o enviar a la papelera. También podés arrastrar a una carpeta del árbol (Ctrl para copiar).
 - El clic derecho en una carpeta permite crear una subcarpeta o quitar esa rama de PlayBPM. El botón de actualización vuelve a buscar archivos nuevos. Las carpetas sin conexión se conservan.
+
+### Calidad del audio
+
+PlayBPM analiza entre tres y siete fragmentos de dos segundos, mide los canales estéreo por separado y compara los agudos con el formato y la tasa de bits. Pasá el mouse sobre una pista para ver cuántos fragmentos aportaron información y hasta dónde llega la señal. Los kHz son una estimación del espectro, distinta de la frecuencia de muestreo.
+
+- **Revisar**: un corte abrupto y repetido sugiere una posible conversión desde un archivo con pérdidas.
+- **Amplia**: hay señal entre 18 y 19,5 kHz. **Corte** indica una caída que puede ser normal para ese formato.
+- **Variable**: los fragmentos tienen distinta extensión o cortes inconsistentes. **Sin corte**: no se encontró una caída brusca repetida.
+- **Limitada**: la frecuencia de muestreo limita los agudos. **Incierta**: faltan fragmentos con señal suficiente o el archivo es demasiado corto.
+
+Un filtro aplicado durante la producción también puede generar un corte. El análisis no certifica el origen ni mide la calidad artística o audible.
 
 ### Rekordbox (opcional)
 

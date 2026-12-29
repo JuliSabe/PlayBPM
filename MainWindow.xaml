@@ -164,7 +164,7 @@
     <Grid Grid.Column="2">
      <Grid.RowDefinitions><RowDefinition Height="32"/><RowDefinition Height="26"/><RowDefinition Height="51"/><RowDefinition/></Grid.RowDefinitions>
       <DockPanel><TextBlock Text="&gt; " FontSize="22" VerticalAlignment="Center" Foreground="{DynamicResource Mint}"/><TextBlock Name="TitleLine" FontSize="21" VerticalAlignment="Center" FontWeight="Bold" TextTrimming="CharacterEllipsis" Text="Arrastrá música o abrí una carpeta"/></DockPanel>
-      <StackPanel Grid.Row="1" Orientation="Horizontal"><TextBlock Name="Format" Foreground="{DynamicResource Mint}" Text="PLAYBPM" FontWeight="Bold"/><TextBlock Name="Quality" Margin="15,0" Foreground="{DynamicResource Muted}" Text="MP3   /   WAV   /   FLAC   /   AIFF   /   +"/></StackPanel>
+      <DockPanel Grid.Row="1"><TextBlock Name="Format" Foreground="{DynamicResource Mint}" Text="PLAYBPM" FontWeight="Bold"/><TextBlock Name="Quality" Margin="15,0" Foreground="{DynamicResource Muted}" Text="MP3   /   WAV   /   FLAC   /   AIFF   /   +"/><TextBlock Name="Bandwidth" FontWeight="Bold" Foreground="{DynamicResource Muted}" TextTrimming="CharacterEllipsis" ToolTipService.ShowDuration="20000"/></DockPanel>
       <Grid Grid.Row="2" Margin="0,4,0,7" Background="{DynamicResource Screen}" Name="Seek" MouseLeftButtonDown="SeekClick" Cursor="Hand" SizeChanged="ResizeWave">
       <Rectangle><Rectangle.Fill><DrawingBrush TileMode="Tile" Viewport="0,0,5,5" ViewportUnits="Absolute" Viewbox="0,0,5,5" ViewboxUnits="Absolute"><DrawingBrush.Drawing><GeometryDrawing Brush="#25363C" Geometry="M0,0H1V1H0Z"/></DrawingBrush.Drawing></DrawingBrush></Rectangle.Fill></Rectangle>
        <Path Name="Wave" Stroke="{DynamicResource Mint}" Opacity=".42" StrokeThickness="2"/>
@@ -188,12 +188,12 @@
    <Button Name="Loop" Style="{StaticResource glyph}" Content="&#xE8ED;" ToolTip="Repetir pista" Click="Repeat" Margin="12,0,2,0"/>
    <Button DockPanel.Dock="Right" Click="Folder" Content="+ CARPETA" FontWeight="Bold"/>
    <Button DockPanel.Dock="Right" Click="Files" Content="+ ARCHIVOS" FontWeight="Bold"/>
-   <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center"><TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE995;" VerticalAlignment="Center"/><Slider Name="Volume" Width="118" Margin="9,0" Minimum="0" Maximum="100" Value="75" ValueChanged="VolumeChange"/><TextBlock Name="Vol" Width="36" VerticalAlignment="Center" Style="{StaticResource label}"/></StackPanel>
+   <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center"><TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE995;" VerticalAlignment="Center"/><Border Background="Transparent" PreviewMouseWheel="VolumeWheel" ToolTip="Rueda del mouse: ±2 puntos de volumen"><Slider Name="Volume" Width="118" Margin="9,0" Minimum="0" Maximum="100" Value="75" ValueChanged="VolumeChange"/></Border><TextBlock Name="Vol" Width="36" VerticalAlignment="Center" Style="{StaticResource label}"/></StackPanel>
   </DockPanel>
   <DockPanel Grid.Row="3" Background="{DynamicResource Panel}">
    <TextBlock Text="DIR &gt;" Foreground="{DynamicResource Mint}" Margin="12,0,8,0" VerticalAlignment="Center" FontWeight="Bold"/>
    <Button DockPanel.Dock="Right" Margin="5,9,9,9" Content="Limpiar" Padding="9,2" FontSize="12" Click="Clear" ToolTip="Vaciar la lista sin borrar archivos"/>
-   <Button DockPanel.Dock="Right" Name="Batch" Margin="4,9" Content="Analizar lista" Padding="9,2" FontSize="12" Click="AnalyzeList" ToolTip="Calcular BPM y tonalidad de las pistas visibles"/>
+   <Button DockPanel.Dock="Right" Name="Batch" Margin="4,9" Content="Analizar lista" Padding="9,2" FontSize="12" Click="AnalyzeList" ToolTip="Analizar BPM, tonalidad y calidad espectral de las pistas visibles"/>
    <Grid DockPanel.Dock="Right" Width="225" Margin="6,9">
     <TextBox Name="Search" Background="{DynamicResource Screen}" BorderBrush="{DynamicResource Line}" Padding="9,0" VerticalContentAlignment="Center" Foreground="{DynamicResource Ink}" CaretBrush="{DynamicResource Mint}" TextChanged="Filter"/>
     <TextBlock Name="Hint" Text="Buscar pista…    Ctrl+F" Margin="10,0" Style="{StaticResource label}" IsHitTestVisible="False"/>
@@ -246,8 +246,8 @@
    <Grid Grid.Column="2">
    <Grid.RowDefinitions><RowDefinition Height="27"/><RowDefinition/></Grid.RowDefinitions>
    <Grid Background="{DynamicResource Line}">
-    <Grid.ColumnDefinitions><ColumnDefinition Width="59"/><ColumnDefinition/><ColumnDefinition Width="88"/><ColumnDefinition Width="79"/><ColumnDefinition Width="116"/><ColumnDefinition Width="80"/></Grid.ColumnDefinitions>
-    <TextBlock Text="  #" VerticalAlignment="Center"/><TextBlock Grid.Column="1" Text="ARCHIVO" VerticalAlignment="Center"/><TextBlock Grid.Column="2" Text="FORMATO" VerticalAlignment="Center"/><TextBlock Grid.Column="3" Text="BPM" VerticalAlignment="Center"/><TextBlock Grid.Column="4" Text="TONALIDAD" VerticalAlignment="Center"/><TextBlock Grid.Column="5" Text="DUR." VerticalAlignment="Center"/>
+    <Grid.ColumnDefinitions><ColumnDefinition Width="50"/><ColumnDefinition/><ColumnDefinition Width="72"/><ColumnDefinition Width="60"/><ColumnDefinition Width="102"/><ColumnDefinition Width="90"/><ColumnDefinition Width="80"/></Grid.ColumnDefinitions>
+    <TextBlock Text="  #" VerticalAlignment="Center"/><TextBlock Grid.Column="1" Text="ARCHIVO" VerticalAlignment="Center"/><TextBlock Grid.Column="2" Text="FORMATO" VerticalAlignment="Center"/><TextBlock Grid.Column="3" Text="BPM" VerticalAlignment="Center"/><TextBlock Grid.Column="4" Text="TONALIDAD" VerticalAlignment="Center"/><TextBlock Grid.Column="5" Text="CALIDAD" VerticalAlignment="Center" ToolTip="Estimación espectral. Pasá el mouse por una pista para ver el detalle."/><TextBlock Grid.Column="6" Text="DUR." VerticalAlignment="Center"/>
    </Grid>
    <ListBox Grid.Row="1" Name="List" SelectionMode="Extended" PreviewMouseLeftButtonDown="DragBegin" PreviewMouseMove="DragMoveTracks" Background="Transparent" Foreground="{DynamicResource Ink}" BorderThickness="0" HorizontalContentAlignment="Stretch" ScrollViewer.HorizontalScrollBarVisibility="Disabled" VirtualizingPanel.VirtualizationMode="Recycling" MouseDoubleClick="Pick">
     <ListBox.ContextMenu><ContextMenu>
@@ -273,13 +273,22 @@
     </Style></ListBox.ItemContainerStyle>
     <ListBox.ItemTemplate><DataTemplate>
      <Grid ToolTip="{Binding Details}">
-      <Grid.ColumnDefinitions><ColumnDefinition Width="59"/><ColumnDefinition/><ColumnDefinition Width="88"/><ColumnDefinition Width="79"/><ColumnDefinition Width="116"/><ColumnDefinition Width="80"/></Grid.ColumnDefinitions>
+      <Grid.ColumnDefinitions><ColumnDefinition Width="50"/><ColumnDefinition/><ColumnDefinition Width="72"/><ColumnDefinition Width="60"/><ColumnDefinition Width="102"/><ColumnDefinition Width="90"/><ColumnDefinition Width="80"/></Grid.ColumnDefinitions>
       <TextBlock Margin="10,0,0,0" Text="{Binding Number}" Foreground="{DynamicResource Mint}"/>
       <TextBlock Grid.Column="1" Text="{Binding Name}" Margin="0,0,12,0" TextTrimming="CharacterEllipsis"/>
       <TextBlock Grid.Column="2" Text="{Binding Ext}" Foreground="{DynamicResource Muted}"/>
       <TextBlock Grid.Column="3" Text="{Binding Bpm}" Foreground="{DynamicResource Gold}"/>
       <TextBlock Grid.Column="4" Text="{Binding Key}" Foreground="{DynamicResource Mint}"/>
-      <TextBlock Grid.Column="5" Text="{Binding Length}"/>
+      <TextBlock Grid.Column="5" Text="{Binding Band}">
+       <TextBlock.Style><Style TargetType="TextBlock">
+        <Setter Property="Foreground" Value="{DynamicResource Muted}"/>
+        <Style.Triggers>
+         <DataTrigger Binding="{Binding Suspect}" Value="True"><Setter Property="Foreground" Value="{DynamicResource Gold}"/></DataTrigger>
+         <DataTrigger Binding="{Binding Band}" Value="Amplia"><Setter Property="Foreground" Value="{DynamicResource Mint}"/></DataTrigger>
+        </Style.Triggers>
+       </Style></TextBlock.Style>
+      </TextBlock>
+      <TextBlock Grid.Column="6" Text="{Binding Length}"/>
      </Grid>
     </DataTemplate></ListBox.ItemTemplate>
    </ListBox>

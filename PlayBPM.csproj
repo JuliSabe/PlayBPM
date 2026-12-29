@@ -7,10 +7,12 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <PlatformTarget>x64</PlatformTarget>
     <ApplicationIcon>play.ico</ApplicationIcon>
-    <Version>1.2.1</Version>
+    <Version>1.2.3</Version>
   </PropertyGroup>
   <ItemGroup>
     <Compile Remove="packaging/**/*.cs" />
+    <Compile Remove="tests/**/*.cs" />
+    <None Remove="tests/**" />
     <PackageReference Include="Microsoft.Data.Sqlite" Version="9.0.23" />
     <PackageReference Include="LibVLCSharp" Version="3.10.2" />
     <PackageReference Include="VideoLAN.LibVLC.Windows" Version="3.0.24" />

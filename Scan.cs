@@ -5,11 +5,16 @@ using NAudio.Dsp;
 
 namespace PlayBPM;
 
-record Info(double Seconds, string Quality, bool Cover);
-record Result(string Tempo, string Key, byte[] Peaks,double Seconds=0);
+record Info(double Seconds, string Quality, bool Cover, int Hz,string Codec,double Kbps);
+record Result(string Tempo, string Key, byte[] Peaks,double Seconds=0,AudioReport? Report=null);
 
-static class Scan
+static partial class Scan
 {
+    public static Result? ReadCached(string json)
+    {
+        var result=JsonSerializer.Deserialize<Result>(json);
+        return result?.Report is {Version: not 2} ? result with {Report=null} : result;
+    }
     static async Task<byte[]> Run(string exe, CancellationToken token, params string[] args)
     {
         var bin=Path.Combine(AppContext.BaseDirectory,"ffmpeg",exe+".exe");
@@ -25,11 +30,13 @@ static class Scan
         using var mem=new MemoryStream();
         await p.StandardOutput.BaseStream.CopyToAsync(mem,token);
         await p.WaitForExitAsync(token);
+        token.ThrowIfCancellationRequested();
+        if(p.ExitCode!=0)throw new InvalidDataException($"{exe} no pudo leer el archivo.");
         return mem.ToArray();
     }
     public static async Task<Info> Probe(string path,CancellationToken ct)
     {
-        using var doc=JsonDocument.Parse(await Run("ffprobe",ct,"-v","error","-show_entries","format=duration,bit_rate:stream=codec_type,bit_rate,sample_rate:stream_disposition=attached_pic","-of","json",path));
+        using var doc=JsonDocument.Parse(await Run("ffprobe",ct,"-v","error","-show_entries","format=duration,bit_rate:stream=codec_type,codec_name,bit_rate,sample_rate:stream_disposition=attached_pic","-of","json",path));
         var root=doc.RootElement;
         var fmt=root.GetProperty("format");
         var streams=root.GetProperty("streams").EnumerateArray();
@@ -38,7 +45,8 @@ static class Scan
         double rate=Num(audio,"bit_rate"), hz=Num(audio,"sample_rate");
         if(rate==0) rate=Num(fmt,"bit_rate");
         return new(Num(fmt,"duration"),(rate>0?$"{rate/1000:0} kbps":"—")+$"   /   {hz/1000:0.##} kHz",
-            streams.Any(s=>s.TryGetProperty("disposition",out var d)&&Num(d,"attached_pic")==1));
+            streams.Any(s=>s.TryGetProperty("disposition",out var d)&&Num(d,"attached_pic")==1),
+            (int)hz,audio.TryGetProperty("codec_name",out var codec)?codec.GetString()??"":"",Num(audio,"bit_rate")/1000);
     }
     public static Task<byte[]> Art(string path,CancellationToken ct)=>Run("ffmpeg",ct,"-v","error","-i",path,"-map","0:v:0","-frames:v","1","-vf","scale=320:320:force_original_aspect_ratio=decrease","-c:v","png","-f","image2pipe","-");
     static Task<byte[]> Samples(string path,double offset,int seconds,int hz,CancellationToken ct)=>Run("ffmpeg",ct,"-v","error","-ss",offset.ToString("0.###",System.Globalization.CultureInfo.InvariantCulture),"-i",path,"-map","0:a:0","-t",seconds.ToString(),"-ac","1","-ar",hz.ToString(),"-f","s16le","-");
